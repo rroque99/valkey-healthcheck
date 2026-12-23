@@ -1,0 +1,28 @@
+# Small S3 server for test backups. Needs Secret "minio-root" (keys: user, password). Data is lost with the pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: minio, namespace: minio}
+spec:
+  selector: {matchLabels: {app: minio}}
+  template:
+    metadata: {labels: {app: minio}}
+    spec:
+      containers:
+        - name: minio
+          image: docker.io/bitnamilegacy/minio:2025.7.23-debian-12-r5
+          # A folder under /data is a bucket.
+          command: [/bin/sh, -c, "mkdir -p /data/valkey-backups && exec minio server /data"]
+          env:
+            - {name: MINIO_ROOT_USER, valueFrom: {secretKeyRef: {name: minio-root, key: user}}}
+            - {name: MINIO_ROOT_PASSWORD, valueFrom: {secretKeyRef: {name: minio-root, key: password}}}
+          ports: [{containerPort: 9000}]
+          readinessProbe: {httpGet: {path: /minio/health/ready, port: 9000}}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: minio, namespace: minio}
+spec:
+  selector: {app: minio}
+  ports: [{name: s3, port: 9000}]

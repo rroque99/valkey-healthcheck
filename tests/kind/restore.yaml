@@ -1,0 +1,20 @@
+# Applied after the backup "good" has succeeded: a restore into a new instance, and a cluster backup.
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyRestore
+metadata: {name: restore-test, namespace: valkey-test}
+spec:
+  sourceBackup: {name: good}
+  targetInstance:
+    name: hc-restored
+    type: Valkey
+    spec:
+      valkeyVersion: {name: valkey-9.0.6}
+      persistence: {storageSize: 1Gi, rdb: {entries: [{seconds: "900", changes: "1"}]}}
+      kubernetesConfig:
+        imagePullSecrets: [{name: valkey-registry-secret}]
+        valkeySecret: {name: hc-creds, userKey: username, passwordKey: password}
+---
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyClusterBackup
+metadata: {name: cluster-good, namespace: valkey-test}
+spec: {backupLocation: minio, valkeyCluster: hc-cluster, retentionInDays: 2}

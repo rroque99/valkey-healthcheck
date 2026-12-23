@@ -1,0 +1,62 @@
+# One small instance of each type, for testing the collector.
+# Needs Secrets "hc-creds" and "hc-sentinel-creds" (keys: username, password).
+apiVersion: data.tanzu.vmware.com/v1
+kind: Valkey
+metadata: {name: hc-single, namespace: valkey-test}
+spec:
+  valkeyVersion: {name: valkey-9.0.6}
+  kubernetesConfig:
+    imagePullSecrets: [{name: valkey-registry-secret}]
+    valkeySecret: {name: hc-creds, userKey: username, passwordKey: password}
+  resources:
+    instance: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+---
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyReplication
+metadata: {name: hc-repl, namespace: valkey-test}
+spec:
+  clusterSize: 2
+  valkeyVersion: {name: valkey-9.0.6}
+  persistence: {storageSize: 1Gi, rdb: {entries: [{seconds: "900", changes: "1"}]}}
+  valkeyExporter: {enabled: true}
+  kubernetesConfig:
+    imagePullSecrets: [{name: valkey-registry-secret}]
+    valkeySecret: {name: hc-creds, userKey: username, passwordKey: password}
+  resources:
+    instance: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+---
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeySentinel
+metadata: {name: hc-sentinel, namespace: valkey-test}
+spec:
+  clusterSize: 3
+  valkeyVersion: {name: valkey-9.0.6}
+  podDisruptionBudget: {enabled: true}
+  valkeySentinelConfig:
+    quorum: "2"
+    sentinelSecret: {name: hc-sentinel-creds, userKey: username, passwordKey: password}
+  valkeyReplicationConfig:
+    name: hc-sentinel-data
+    size: 3
+    podDisruptionBudget: {enabled: true}
+    persistence: {storageSize: 1Gi, rdb: {entries: [{seconds: "900", changes: "1"}]}}
+  kubernetesConfig:
+    imagePullSecrets: [{name: valkey-registry-secret}]
+    valkeySecret: {name: hc-creds, userKey: username, passwordKey: password}
+  resources:
+    instance: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}
+    sentinel: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 250m, memory: 128Mi}}
+---
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyCluster
+metadata: {name: hc-cluster, namespace: valkey-test}
+spec:
+  valkeyVersion: {name: valkey-9.0.6}
+  valkeyClusterConfig: {primaries: 3, replicas: 1}
+  podDisruptionBudget: {enabled: true}
+  persistence: {storageSize: 1Gi, rdb: {entries: [{seconds: "900", changes: "1"}]}}
+  kubernetesConfig:
+    imagePullSecrets: [{name: valkey-registry-secret}]
+    valkeySecret: {name: hc-creds, userKey: username, passwordKey: password}
+  resources:
+    instance: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}

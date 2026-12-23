@@ -1,0 +1,28 @@
+# Standalone instance with TLS from a self-signed test certificate.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata: {name: hc-selfsigned, namespace: valkey-test}
+spec: {selfSigned: {}}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: {name: hc-tls, namespace: valkey-test}
+spec:
+  secretName: hc-tls
+  duration: 480h
+  renewBefore: 24h
+  usages: [server auth, client auth]
+  dnsNames: ["*.hc-tls-headless.valkey-test.svc.cluster.local", localhost]
+  issuerRef: {name: hc-selfsigned, kind: Issuer}
+---
+apiVersion: data.tanzu.vmware.com/v1
+kind: Valkey
+metadata: {name: hc-tls, namespace: valkey-test}
+spec:
+  valkeyVersion: {name: valkey-9.0.6}
+  TLS: {secret: {secretName: hc-tls}, authClients: "no"}
+  kubernetesConfig:
+    imagePullSecrets: [{name: valkey-registry-secret}]
+    valkeySecret: {name: hc-creds, userKey: username, passwordKey: password}
+  resources:
+    instance: {requests: {cpu: 50m, memory: 128Mi}, limits: {cpu: 500m, memory: 256Mi}}

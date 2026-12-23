@@ -1,0 +1,32 @@
+# Backup target and backups for the test instances. Needs MinIO and Secret "s3-creds".
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyBackupLocation
+metadata: {name: minio, namespace: valkey-test}
+spec:
+  storage:
+    s3: {bucket: valkey-backups, bucketPath: /valkey-test, region: us-east-1, endpoint: "http://minio.minio.svc.cluster.local:9000", enableSsl: false, secret: s3-creds}
+---
+# Broken on purpose: nothing listens on this port. (A missing bucket would not fail: the operator creates it.)
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyBackupLocation
+metadata: {name: broken, namespace: valkey-test}
+spec:
+  storage:
+    s3: {bucket: no-such-bucket, bucketPath: /x, region: us-east-1, endpoint: "http://minio.minio.svc.cluster.local:9999", enableSsl: false, secret: s3-creds}
+---
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyBackup
+metadata: {name: good, namespace: valkey-test}
+spec: {backupLocation: minio, valkeyInstance: hc-sentinel-data, retentionInDays: 2}
+---
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyBackup
+metadata: {name: bad, namespace: valkey-test}
+spec: {backupLocation: broken, valkeyInstance: hc-repl, retentionInDays: 2}
+---
+apiVersion: data.tanzu.vmware.com/v1
+kind: ValkeyBackupSchedule
+metadata: {name: every-30m, namespace: valkey-test}
+spec:
+  schedule: "*/30 * * * *"
+  backupSpec: {backupLocation: minio, valkeyInstance: hc-sentinel-data, retentionInDays: 2}

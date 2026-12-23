@@ -1,0 +1,43 @@
+{
+  "_comment": "Version facts and thresholds. Edit this file, not the code, when a release changes something. In fields, \"new|old\" means either name.",
+  "validated_operator_versions": ["3.5.1", "3.6.0", "3.6.1"],
+  "deprecated_fields": [
+    {"kinds": ["ValkeySentinel"], "path": "persistence", "use": "spec.valkeyReplicationConfig.persistence"},
+    {"kinds": ["ValkeySentinel"], "path": "valkeyExporter", "use": "spec.valkeyReplicationConfig.valkeyExporter"},
+    {"kinds": ["ValkeySentinel"], "path": "acl", "use": "spec.valkeyReplicationConfig.acl (the top-level field breaks Sentinel quorum on 3.5.1, 3.6.0 and 3.6.1)"},
+    {"kinds": ["Valkey", "ValkeyReplication", "ValkeySentinel"], "path": "valkeyModules.configmap", "use": "spec.valkeyModules.names"},
+    {"kinds": ["Valkey", "ValkeyReplication", "ValkeySentinel", "ValkeyCluster"], "path": "acl.secret.addOwnerReference", "use": "nothing (removed in 3.5.0)"}
+  ],
+  "fields": {
+    "Valkey": ["spec.valkeyVersion.name", "spec.persistence", "spec.maxClients", "spec.TLS", "spec.TLS.authClients", "spec.TLS.secret.secretName", "spec.kubernetesConfig.valkeySecret", "status.state", "spec.deploymentOptions.replicaOf", "spec.deploymentOptions.replicaOf.host"],
+    "ValkeyReplication": ["spec.clusterSize", "spec.valkeyVersion.name", "spec.persistence", "spec.maxClients", "spec.TLS", "spec.TLS.authClients", "spec.TLS.secret.secretName", "spec.kubernetesConfig.valkeySecret", "status.state", "spec.deploymentOptions.replicaOf", "spec.deploymentOptions.replicaOf.host"],
+    "ValkeySentinel": ["spec.clusterSize", "spec.valkeyVersion.name", "spec.TLS", "spec.TLS.authClients", "spec.TLS.secret.secretName", "spec.kubernetesConfig.valkeySecret", "status.state", "spec.valkeyReplicationConfig.name", "spec.valkeyReplicationConfig.size", "spec.valkeyReplicationConfig.persistence", "spec.valkeyReplicationConfig.maxClients", "spec.valkeySentinelConfig.quorum", "spec.valkeySentinelConfig.downAfterMilliseconds", "spec.valkeySentinelConfig.sentinelSecret"],
+    "ValkeyCluster": ["spec.valkeyClusterConfig.primaries", "spec.valkeyClusterConfig.replicas", "spec.valkeyVersion.name", "spec.persistence", "spec.maxClients", "spec.TLS", "spec.TLS.authClients", "spec.TLS.secret.secretName", "spec.kubernetesConfig.valkeySecret", "status.state"],
+    "ValkeyBackup": ["spec.backupLocation", "spec.valkeyInstance", "status.state", "status.dataSize", "status.timeStarted", "status.timeCompleted"],
+    "ValkeyClusterBackup": ["spec.backupLocation", "spec.valkeyCluster", "status.state", "status.backups", "status.timeStarted", "status.timeCompleted"],
+    "ValkeyBackupSchedule": ["spec.backupSpec.backupLocation", "spec.backupSpec.valkeyInstance", "spec.schedule", "status.state"],
+    "ValkeyBackupLocation": ["spec.storage.s3.bucket", "spec.storage.s3.bucketPath", "spec.storage.s3.endpoint", "spec.storage.s3.enableSsl"],
+    "ValkeyRestore": ["spec.sourceBackup.name", "status.state", "status.timeStarted", "status.timeCompleted"],
+    "ValkeyVersion": ["spec.version"],
+    "ValkeyVersionUpgrade": ["spec.valkeyInstance.name", "status.state", "status.timeStarted", "status.timeCompleted"]
+  },
+  "slow_commands": ["keys", "flushall", "flushdb", "smembers", "hgetall", "sort", "sunion", "sinter", "sdiff", "lrange", "eval", "save", "monitor", "debug"],
+  "always_bad_commands": ["keys", "flushall", "flushdb", "save", "monitor", "debug"],
+  "thresholds": {
+    "memory_warning": 0.80, "memory_critical": 0.90,
+    "maxmemory_of_limit_warning": 0.80,
+    "clients_warning": 0.80,
+    "fragmentation_warning": 1.5, "fragmentation_min_bytes": 104857600,
+    "hit_rate_warning": 0.80, "hit_rate_min_lookups": 1000,
+    "throttled_warning": 0.05, "throttled_critical": 0.25,
+    "fork_ms_warning": 500, "p99_ms_warning": 10, "p99_min_calls": 1000,
+    "main_thread_warning": 0.80,
+    "new_connections_per_second_warning": 50,
+    "lag_bytes_warning": 10485760, "lag_seconds_warning": 10,
+    "volume_warning": 0.75, "volume_critical": 0.90,
+    "node_warning": 0.85, "restarts_warning": 3,
+    "certificate_days_warning": 30, "certificate_days_critical": 7,
+    "backup_max_age_hours_without_schedule": 24, "restore_test_max_age_days": 90,
+    "forecast_days_warning": 30, "forecast_days_critical": 7
+  }
+}

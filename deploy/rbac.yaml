@@ -1,0 +1,81 @@
+# Minimum permissions for valkey-hc. Bind to the user or service account that runs it.
+# Use deploy/1-read-access.sh to apply it; see README.md, "Setting up access".
+# Without a permission, the tool still runs and marks the related checks "Not assessed".
+apiVersion: v1
+kind: Namespace
+metadata: {name: valkey-hc}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: valkey-hc, namespace: valkey-hc}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: valkey-hc-read}
+rules:
+  - apiGroups: [data.tanzu.vmware.com]
+    resources: ["*"]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [nodes, namespaces, pods, services, persistentvolumeclaims, events, pods/log]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [statefulsets]
+    verbs: [get, list]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [get, list]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies, ingresses]
+    verbs: [get, list]
+  - apiGroups: [storage.k8s.io]
+    resources: [storageclasses]
+    verbs: [get, list]
+  - apiGroups: [admissionregistration.k8s.io]
+    resources: [validatingwebhookconfigurations, mutatingwebhookconfigurations]
+    verbs: [get, list]
+  - apiGroups: [cert-manager.io]
+    resources: [certificates]
+    verbs: [get, list]
+  - apiGroups: [monitoring.coreos.com]
+    resources: [podmonitors, servicemonitors, prometheusrules]
+    verbs: [get, list]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes, pods]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: valkey-hc-read}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: valkey-hc-read}
+subjects: [{kind: ServiceAccount, name: valkey-hc, namespace: valkey-hc}]
+---
+# OPTIONAL and powerful: CPU throttling and volume use, read from each node's kubelet.
+# nodes/proxy can be used to run commands in pods. Leave it out if that is not acceptable.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: valkey-hc-kubelet}
+rules:
+  - apiGroups: [""]
+    resources: [nodes/proxy]
+    verbs: [get]
+---
+# Bind this one per Valkey namespace, not cluster-wide:
+#   kubectl create rolebinding valkey-hc-exec -n <namespace> \
+#     --clusterrole=valkey-hc-exec --serviceaccount=valkey-hc:valkey-hc
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: valkey-hc-exec}
+rules:
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create, get]
+  - apiGroups: [""]
+    resources: [pods/proxy]   # exporter metrics
+    verbs: [get]
+---
+# Only for --read-secrets. Prefer naming the exact Secrets:
+#   kubectl create role valkey-hc-secrets -n <namespace> --verb=get --resource=secrets \
+#     --resource-name=<valkeySecret> --resource-name=<sentinelSecret>
+#   kubectl create rolebinding valkey-hc-secrets -n <namespace> \
+#     --role=valkey-hc-secrets --serviceaccount=valkey-hc:valkey-hc
